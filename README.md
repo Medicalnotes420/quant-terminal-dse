@@ -175,4 +175,6 @@ Add `--listen` to either one to print alerts as they fire.
 
 MIT for this project's code. The chart engine is TradingView's open-source [Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache 2.0), and the chart keeps TradingView's attribution logo as its licence asks. Quant Terminal isn't affiliated with or endorsed by TradingView, Inc. See `NOTICE`.
 
+The DSE additions are copyright (c) 2026 itsrasid; the original Quant Terminal code stays under its MIT licence and Lewis Jackson's copyright. See `LICENSE`.
+
 Nothing here is financial advice.
