@@ -11,6 +11,7 @@
 // return on any bar is the same whether or not later bars exist. Slicing them is look-ahead free.
 import { backtest } from "./backtest.js";
 import { BY_ID, defaults } from "./indicators.js";
+import { MIN_FEE_PCT } from "./dsepaper.js";
 
 // ---------- maths ----------
 export function normCdf(x) {
@@ -346,13 +347,14 @@ export function quantChecks(bars, strategy, { mcRuns = 2000, subBars = null } = 
       pass: deflated > 0.95,
     });
 
-  // costs
+  // costs. A DSE test already pays at least the 0.30% minimum, so double what it really paid.
+  const paidFee = Math.max(strategy.feePct ?? 0.1, strategy.market === "dse" ? MIN_FEE_PCT : 0);
   const stressSlip = Math.max((strategy.slippagePct ?? 0.05) * 3, 0.05);
   const stressed = backtest(
     bars,
     {
       ...strategy,
-      feePct: (strategy.feePct ?? 0.1) * 2,
+      feePct: paidFee * 2,
       slippagePct: stressSlip,
       spreadPct: (strategy.spreadPct ?? 0) * 2,
     },

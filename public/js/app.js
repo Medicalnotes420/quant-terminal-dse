@@ -5,7 +5,6 @@ import {
   INDICATORS,
   BY_ID,
   registerIndicator,
-  compute,
 } from "../lib/indicators.js";
 import { parseTf, toCsv } from "../lib/series.js";
 import { canClose } from "../lib/panes.js";

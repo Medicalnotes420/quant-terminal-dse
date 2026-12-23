@@ -33,7 +33,7 @@ if (args.watchlist) {
   out.push(`Watchlist "${name}": ${ids.join(', ')}`);
 }
 if (args.symbol || args.tf) {
-  const symbol = args.symbol ? (await resolve(args.symbol)).id : state.panes?.[0]?.symbol || 'BINANCE:BTCUSDT';
+  const symbol = args.symbol ? (await resolve(args.symbol)).id : state.panes?.[0]?.symbol || 'DSE:DSEX';
   const tf = args.tf || state.panes?.[0]?.tf || '1D';
   const first = state.panes?.[0] || { type: 'candles', indicators: [{ uid: 'i-ema', id: 'ema', params: { length: 21 } }, { uid: 'i-rsi', id: 'rsi', params: {} }], compare: [] };
   state.panes = [{ ...first, symbol, tf }, ...(state.panes || []).slice(1)];

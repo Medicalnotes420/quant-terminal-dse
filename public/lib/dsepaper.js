@@ -24,6 +24,7 @@ const dhakaDay = (ms) => Math.floor((ms + 6 * 3600e3) / DAY); // Dhaka is UTC+6,
 const iso = (d) => new Date(d * DAY).toISOString().slice(0, 10);
 const weekday = (d) => (d + 4) % 7; // 1970-01-01 was a Thursday; 0 = Sunday
 const trading = (d) => weekday(d) !== 5 && weekday(d) !== 6 && !HOLIDAYS.has(iso(d));
+export const isTradingDay = (ms) => trading(dhakaDay(ms));
 
 // Trading days after the day of `fromMs`, up to and including the day of `toMs`.
 export function tradingDaysBetween(fromMs, toMs) {

@@ -223,16 +223,17 @@ export function backtest(bars, strategy, { subBars = null } = {}) {
   const trades = [],
     equity = [];
   let pending = null; // order to fill at next open: { side, reason } or { close: true, reason }
-  // DSE: a fill stays within 10% of the previous close and on the 0.10 tick (buys round up, sells down).
+  // The smallest gap is the bar size: the first gap alone can be a weekend or an Eid break.
+  const barSec = bars.length > 1 ? bars.reduce((m, b, i) => (i ? Math.min(m, b.time - bars[i - 1].time) : m), Infinity) : 86400;
+  // DSE: a fill stays within 10% of the previous close (a daily limit, so not on weekly or monthly bars) and on the 0.10 tick (buys round up, sells down).
   const dseFill = (i, p, dir) => {
     if (!dseRules) return p;
-    if (i > 0) p = Math.min(Math.max(p, bars[i - 1].close * 0.9), bars[i - 1].close * 1.1);
+    if (i > 0 && barSec <= 86400) p = Math.min(Math.max(p, bars[i - 1].close * 0.9), bars[i - 1].close * 1.1);
     const t = dir > 0 ? Math.ceil(p / 0.1 - 1e-9) : Math.floor(p / 0.1 + 1e-9);
     return Math.round(t * 10) / 100;
   };
   // DSE: shares bought on bar E can be sold from bar E + settleBars. shortcut: counts bars, so it only bites on
   // daily charts; a weekly bar already spans the settlement window. Trailing peaks pause while the lock holds.
-  const barSec = bars.length > 1 ? bars[1].time - bars[0].time : 86400;
   const settled = (i) => !pos || !dseRules || barSec >= 7 * 86400 || i - pos.entryIndex >= settleBars;
 
   // What the position would really fill at: the ask to buy, the bid to sell (price is the mid).

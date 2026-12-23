@@ -13,7 +13,7 @@ process.env.QT_FUND_DIR = path.join(dir, "no-fundamentals");
 fs.writeFileSync(path.join(dir, "actions.csv"), "ticker,date,ratio\n");
 process.env.QT_DSE_ACTIONS = path.join(dir, "actions.csv");
 fs.writeFileSync(path.join(dir, "dayend_stocknow_a.csv"), "date,ticker,open,high,low,close,trades,value_mn,volume\n" +
-  ["CLOSER", "SLOW"].map((t) => `2026-11-04,${t},20,21,19,20,5,1,100`).join("\n"));
+  ["CLOSER", "SLOW", "HOL", "EARLY", "NOHL"].map((t) => `2026-11-04,${t},20,21,19,20,5,1,100`).join("\n"));
 
 const T0 = Date.UTC(2026, 10, 1, 4) / 1000;
 let hourlyHits = 0;
@@ -24,7 +24,14 @@ const stocknow = http.createServer((req, res) => {
   send();
 });
 await new Promise((r) => stocknow.listen(0, "127.0.0.1", r));
+const quotes = {
+  HOL: { ltp: 22, ycp: 20, high: 22, low: 20, fetchedAt: "2026-12-16T06:00:00Z" }, // Wednesday, Victory Day
+  EARLY: { ltp: 20, ycp: 20, high: 21, low: 19, fetchedAt: "2026-11-08T03:59:00Z" }, // Sunday, 09:59 in Dhaka
+  NOHL: { ltp: 22, ycp: 20, fetchedAt: "2026-11-08T06:00:00Z" },
+};
 const worker = http.createServer((req, res) => {
+  const q = quotes[new URL(req.url, "http://x").searchParams.get("code")];
+  if (q) return res.end(JSON.stringify(q));
   if (!req.url.includes("code=SLOW")) { res.writeHead(404); return res.end("{}"); }
   res.end(JSON.stringify({ ltp: 22.6, ycp: 20, high: 22.9, low: 20, fetchedAt: "2026-11-08T06:30:00Z" }));
 });
@@ -65,4 +72,11 @@ test("a daily chart does not wait on a slow StockNow, and does not ask it again 
   t = Date.now();
   await dse.candles("SLOW", "1D", 10);
   assert.ok(Date.now() - t < 1000, "the second chart does not wait at all");
+});
+
+test("no live bar on a holiday or before the 10:00 open, and a quote without high and low still makes a whole bar", async () => {
+  for (const t of ["HOL", "EARLY"])
+    assert.equal((await dse.candles(t, "1D", 10)).candles.at(-1).time, Date.UTC(2026, 10, 4) / 1000, t);
+  const b = (await dse.candles("NOHL", "1D", 10)).candles.at(-1);
+  assert.deepEqual([b.open, b.high, b.low, b.close], [20, 22, 20, 22]);
 });

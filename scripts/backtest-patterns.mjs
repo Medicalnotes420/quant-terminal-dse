@@ -81,7 +81,7 @@ function tradable(bars, list) {
 
 // ---------- run ----------
 const CFG = { lookback: 1e9 };
-const trades = [], skipped = { notKnown: 0, badLevels: 0, alreadyThere: 0 }, controlNote = [];
+const trades = [], skipped = { notKnown: 0, badLevels: 0, alreadyThere: 0 };
 let shares = 0, barCount = 0;
 const all = new Map();
 for (const [k, t] of equities.entries()) {

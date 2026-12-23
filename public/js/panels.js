@@ -11,7 +11,7 @@ import {
   exchange,
 } from "./api.js";
 import { TOOL_BY_ID } from "./drawings.js";
-import { INDICATORS, BY_ID, registerIndicator } from "../lib/indicators.js";
+import { INDICATORS, BY_ID } from "../lib/indicators.js";
 import { renderNews, renderSeasonals, renderFinancials } from "./research.js";
 import { mountQuantChecks } from "./quantui.js";
 import {
@@ -40,6 +40,7 @@ const PRICE = [
   "hl2",
   "hlc3",
   "ohlc4",
+  "hlcc4",
 ];
 const OP_LABEL = {
   ">": "is above",
@@ -997,7 +998,7 @@ export function initPanels(app) {
       list
         .map(
           (a) =>
-            `<div class="card" data-id="${a.id}"><div class="top"><div><b>${a.watchlist ? `Watchlist: ${esc(a.watchlist)}` : esc(ticker(a.symbol))}</b> <span class="muted">${esc(a.tf)}</span><div>${esc(describeAlert(a))}</div><div class="sub">${a.active ? "Active" : "Stopped"} · ${{ once: "only once", oncePerBar: "once per bar", oncePerBarClose: "once per bar close" }[a.trigger] || a.trigger}${a.webhook ? " · webhook" : ""}${a.fired ? ` · fired ${a.fired}x` : ""}</div></div><div class="row-flex" style="flex-wrap:nowrap"><button class="btn small" data-act="toggle">${a.active ? "Stop" : "Restart"}</button><button class="btn small danger" data-act="del">Delete</button></div></div></div>`,
+            `<div class="card" data-id="${a.id}"><div class="top"><div><b>${a.watchlist ? `Watchlist: ${esc(a.watchlist)}` : esc(ticker(a.symbol))}</b> <span class="muted">${esc(a.tf)}</span><div>${esc(describeAlert(a))}</div><div class="sub">${a.active ? "Active" : "Stopped"} · ${{ once: "only once", oncePerBar: "once per bar", oncePerBarClose: "once per bar close" }[a.trigger] || a.trigger}${a.webhook ? " · webhook" : ""}${a.fired ? ` · fired ${a.fired}x` : ""}</div>${a.active && a.error ? `<div class="sub down">Last check failed: ${esc(a.error)}</div>` : ""}</div><div class="row-flex" style="flex-wrap:nowrap"><button class="btn small" data-act="toggle">${a.active ? "Stop" : "Restart"}</button><button class="btn small danger" data-act="del">Delete</button></div></div></div>`,
         )
         .join("") ||
       '<div class="pad hint-text">No alerts yet. They run inside the app, so they keep firing with this tab closed as long as the app is running.</div>';
@@ -1165,7 +1166,6 @@ export function initPanels(app) {
   const tState = {
     groups: null,
     settings: {
-      direction: "long",
       stopLossPct: 0,
       takeProfitPct: 0,
       trailingStopPct: 0,
@@ -2124,13 +2124,14 @@ export function initPanels(app) {
       if (close) {
         const pos = paper().positions[close];
         const px2 = price(close) ?? pos.avg;
-        fill(
+        const closed = fill(
           close,
           pos.qty > 0 ? "sell" : "buy",
           Math.abs(pos.qty),
           px2,
           "closed",
         );
+        if (!closed) return; // refused (unsettled DSE shares): the position stays, so its stop and target stay too
         paper().orders = paper().orders.filter((o) => o.symbol !== close);
         app.persist();
         renderPaper();
@@ -2170,7 +2171,6 @@ export function initPanels(app) {
   },
 };
 `;
-  let edFile = null;
   const edListHtml = (list) =>
     list.map((c) => `<div class="card" data-file="${esc(c.file)}"><div class="top"><span>${esc(c.file)}</span><span class="row-flex"><button class="btn small" data-act="open">Edit</button><button class="btn small" data-act="add">Add to chart</button><button class="btn small danger" data-act="del">Delete</button></span></div>${c.error ? `<div class="sub down" style="white-space:pre-line">${esc(c.error)}</div>` : ""}</div>`).join("") || '<p class="hint-text">None yet.</p>';
   async function renderEditor() {
@@ -2194,7 +2194,6 @@ export function initPanels(app) {
       code.setRangeText("  ", s, code.selectionEnd, "end");
     };
     $("#edNew").onclick = () => {
-      edFile = null;
       code.value = TEMPLATE.replace("'EMA ribbon squeeze'", "'My indicator'");
       $("#edName").value = "My indicator";
     };
@@ -2212,7 +2211,6 @@ export function initPanels(app) {
         app.toast(`Saved ${r.file}`);
         if (add) app.active.addIndicator(def.id);
         else app.panes.forEach((p) => p.render(false));
-        edFile = r.file;
         renderEditorList();
       } catch (e) {
         $("#edErr").textContent = e.message;
@@ -2229,7 +2227,6 @@ export function initPanels(app) {
           await fetch(`/custom/${encodeURIComponent(file)}?v=${Date.now()}`)
         ).text();
         $("#edName").value = file.replace(/\.js$/, "").replace(/-/g, " ");
-        edFile = file;
       }
       if (btn.dataset.act === "add") {
         const def = await app.importCustom(file);
@@ -2258,6 +2255,8 @@ export function initPanels(app) {
       if (o.type === "stop" && o.side === "buy" && bar.high >= o.price) px = Math.max(o.price, bar.open);
       if (o.type === "stop" && o.side === "sell" && bar.low <= o.price) px = Math.min(o.price, bar.open);
       if (px == null) continue;
+      // DSE: a sell order waits while the shares are unsettled, as in the live account.
+      if (dsePaper.isDse(o.symbol) && o.side === "sell" && !dsePaper.check(p, o.symbol, "sell", o.qty, px, bar.time * 1000).ok) continue;
       p.orders = p.orders.filter((x) => x !== o && (!o.oco || x.oco !== o.oco));
       fill(o.symbol, o.side, o.qty, px, o.note || `${o.type} order`);
     }
