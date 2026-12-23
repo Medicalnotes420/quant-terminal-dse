@@ -540,7 +540,7 @@ export class ChartPane {
       this.cfg.compare.map(async (sym) => {
         try {
           data[sym] = (
-            await api.candles(sym, this.cfg.tf, this.app.settings.bars || 3000)
+            await api.candles(sym, this.cfg.tf, this.app.settings.bars || 3000, !!this.cfg.adjusted)
           ).candles;
         } catch {
           data[sym] = [];

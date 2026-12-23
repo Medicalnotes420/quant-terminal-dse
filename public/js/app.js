@@ -1559,7 +1559,7 @@ class App {
     const es = new EventSource("/api/events");
     es.addEventListener("alert", (m) => {
       const e = JSON.parse(m.data);
-      this.toast(`<b>Alert</b><br>${esc(e.text)}`, "alert", 12000);
+      this.toast(e.text, "alert", 12000, "Alert");
       this.beep();
       if ("Notification" in window && Notification.permission === "granted")
         new Notification("Quant Terminal alert", { body: e.text });
@@ -1569,7 +1569,7 @@ class App {
 
   // a chart pattern broke out, reached its target or failed (the chart's own check, so it works while the tab is open)
   patternAlert(text) {
-    this.toast(`<b>Pattern</b><br>${esc(text)}`, "alert", 12000);
+    this.toast(text, "alert", 12000, "Pattern");
     this.beep();
     if ("Notification" in window && Notification.permission === "granted") new Notification("Quant Terminal pattern", { body: text });
   }
@@ -1615,10 +1615,11 @@ class App {
     if (title) el.title = title;
   }
 
-  toast(html, kind = "", ms = 3500) {
+  // Plain text: names, files and error messages end up here, so nothing in them may become markup.
+  toast(text, kind = "", ms = 3500, title = "") {
     const el = document.createElement("div");
     el.className = `toast ${kind}`;
-    el.innerHTML = html;
+    el.innerHTML = `${title ? `<b>${esc(title)}</b><br>` : ""}${esc(text)}`;
     $("#toasts").appendChild(el);
     setTimeout(() => el.remove(), ms);
   }

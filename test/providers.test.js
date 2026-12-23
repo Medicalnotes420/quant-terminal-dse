@@ -28,6 +28,7 @@ globalThis.fetch = async (url, opts = {}) => {
   }
   if (m === "dns")
     throw new TypeError("fetch failed", { cause: { code: "ENOTFOUND" } });
+  if (typeof m === "function") return m(u);
   if (m) return new Response("blocked", { status: m });
   if (u.host === "api.exchange.coinbase.com") {
     const end = Date.parse(u.searchParams.get("end")) / 1000;
@@ -202,4 +203,10 @@ test("crypto perpetual futures: BTCUSDT.P charts Binance futures, then Bybit whe
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("a failed or empty US ticker list is not remembered: the next lookup asks again", async () => {
+  assert.equal((await P.resolve("ES")).id, "CME:ES1!", "no list yet, so ES is the future");
+  mode = { "api.nasdaq.com": () => Response.json({ data: { rows: [{ symbol: "ES", lastsale: "$60" }] } }) };
+  assert.equal((await P.resolve("ES")).exchange, "US", "ES is a US stock ticker");
 });
