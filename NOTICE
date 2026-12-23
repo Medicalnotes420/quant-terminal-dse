@@ -10,6 +10,8 @@ The chart keeps TradingView's attribution logo, as that licence asks.
 Quant Terminal is an independent project. It is not affiliated with, endorsed by,
 or connected to TradingView, Inc. "TradingView" is a trademark of TradingView, Inc.
 
-Market data comes from public endpoints of Binance, Coinbase, Kraken, Nasdaq,
-Yahoo Finance and Forex Factory, each under its own terms. Use it for your own
-personal analysis. Nothing in this software is financial advice.
+Dhaka Stock Exchange (DSE) prices come from your own day-end files. Hourly bars
+come from StockNow (stocknow.com.bd), under its own terms. With QT_DSE_ONLY=0,
+other markets use public endpoints of Binance, Bybit, Coinbase, Kraken, CoinGecko,
+Nasdaq, Yahoo Finance and Forex Factory, each under its own terms. This project is
+not affiliated with any of them. Use the data for your own personal analysis. Nothing in this software is financial advice.

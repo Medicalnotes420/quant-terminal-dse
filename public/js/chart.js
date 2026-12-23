@@ -260,6 +260,7 @@ export class ChartPane {
         this.drawings.update();
       }
     });
+    const signal = (this.listeners = new AbortController()).signal; // destroy() takes the document listeners off
     document.addEventListener("mouseup", () => {
       const t = this.drawings.temp;
       if (!["brush", "highlighter"].includes(t?.type)) return;
@@ -270,7 +271,7 @@ export class ChartPane {
         this.app.saveDrawings(this.cfg.symbol, this.drawings.items);
       }
       this.drawings.update();
-    });
+    }, { signal });
     // Drag a drawing: grab a handle to move that point, or the line itself to move the whole drawing.
     this.chartEl.addEventListener("mousedown", (e) => {
       if (this.app.tool !== "cursor" || e.button !== 0) return;
@@ -305,14 +306,14 @@ export class ChartPane {
       g.item.points = g.orig.map((q, i) => (g.handle < 0 || g.handle === i ? { ...q, time: q.time + dt, price: q.price + dp } : q));
       g.moved = true;
       this.drawings.update();
-    });
+    }, { signal });
     document.addEventListener("mouseup", () => {
       const g = this._drag;
       if (!g) return;
       this._drag = null;
       this.chart.applyOptions({ handleScroll: true, handleScale: true });
       if (g.moved) this.app.saveDrawings(this.cfg.symbol, this.drawings.items);
-    });
+    }, { signal });
     // a polyline has no fixed number of points: a double-click ends it
     this.chartEl.addEventListener("dblclick", () => {
       const t = this.drawings.temp;
@@ -446,10 +447,10 @@ export class ChartPane {
       ? -new Date().getTimezoneOffset() * 60
       : 0;
   }
+  // Seconds per bar, never more than the timeframe: the last gap can span a night or a weekend.
   get step() {
-    return this.times.length > 1
-      ? this.times.at(-1) - this.times.at(-2)
-      : parseTf(this.cfg.tf).seconds;
+    const tf = parseTf(this.cfg.tf).seconds;
+    return this.times.length > 1 ? Math.min(this.times.at(-1) - this.times.at(-2), tf) : tf;
   }
   toChart(t) {
     return t + this.shift;
@@ -518,6 +519,7 @@ export class ChartPane {
         this.bars.length ? "" : "No data for this symbol and timeframe.",
       );
       await this.loadCompare();
+      if (token !== this.loadToken) return;
       this.render(!keepView);
       this.loadPatterns(); // not awaited: the first call per share can take a few seconds
       this.startLive();
@@ -533,15 +535,15 @@ export class ChartPane {
   }
 
   async loadCompare() {
-    this.compareData = {};
+    const data = (this.compareData = {}); // a later load gets its own object, so late answers land here, not there
     await Promise.all(
       this.cfg.compare.map(async (sym) => {
         try {
-          this.compareData[sym] = (
-            await api.candles(sym, this.cfg.tf, this.app.settings.bars || 3000)
+          data[sym] = (
+            await api.candles(sym, this.cfg.tf, this.app.settings.bars || 3000, !!this.cfg.adjusted)
           ).candles;
         } catch {
-          this.compareData[sym] = [];
+          data[sym] = [];
         }
       }),
     );
@@ -744,15 +746,18 @@ export class ChartPane {
     this.mtfLoading ||= {};
     if (this.mtfLoading[tf]) return;
     this.mtfLoading[tf] = true;
+    const token = this.loadToken;
+    let got;
     try {
       if (parseTf(tf).seconds < parseTf(this.cfg.tf).seconds) throw new Error(`Pick a timeframe at or above the chart's (${this.cfg.tf})`);
-      const r = await api.candles(this.cfg.symbol, tf, 2000);
-      this.mtf[tf] = { bars: r.candles, at: Date.now() };
+      const r = await api.candles(this.cfg.symbol, tf, 2000, !!this.cfg.adjusted);
+      got = { bars: r.candles, at: Date.now() };
     } catch (e) {
-      this.mtf[tf] = { error: e.message, at: Date.now() };
+      got = { error: e.message, at: Date.now() };
     }
+    if (token === this.loadToken) this.mtf[tf] = got; // the chart moved on: these bars belong to its old symbol
     delete this.mtfLoading[tf];
-    this.render(false);
+    if (this.loadToken) this.render(false);
   }
 
   renderIndicators() {
@@ -976,7 +981,7 @@ export class ChartPane {
     let html = `<div class="row"><span class="title" data-act="symbol">${esc(name)}</span>${this.liveOn ? '<span class="live" title="The exchange is open: this chart refreshes by itself">● live</span>' : ""}<button class="lg-toggle" data-act="lgtoggle" title="Hide or show the indicator legend"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg></button>`;
     if (b) {
       const day = this.step < 86400
-        ? new Date(b.time * 1000).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+        ? new Date(b.time * 1000).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: this.app.settings.utc ? "UTC" : undefined })
         : new Date(b.time * 1000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
       const abs = prev ? b.close - prev.close : null;
       html += `<span class="ohlc ${cls}"><span class="when">${esc(day)}</span><span class="ov"><b>O</b>${fmtPrice(b.open)}</span><span class="ov"><b>H</b>${fmtPrice(b.high)}</span><span class="ov"><b>L</b>${fmtPrice(b.low)}</span><span class="ov"><b>C</b>${fmtPrice(b.close)}</span><span class="ch">${abs == null ? "" : `${abs >= 0 ? "+" : ""}${fmtPrice(abs)} `}${fmtPct(chg)}</span>${b.volume ? `<span class="vol"><b>Vol</b>${fmtNum(b.volume)}</span>` : ""}</span>`;
@@ -1240,8 +1245,7 @@ export class ChartPane {
       const pt = this.pointAt(p);
       if (!ind || !pt) return;
       // Snap to the raw bar under the click (works on Renko/Heikin Ashi too).
-      let i = this.bars.findIndex((b) => b.time > pt.time) - 1;
-      if (i < 0) i = this.bars.length - 1;
+      const i = Math.max(0, this.bars.findLastIndex((b) => b.time <= pt.time));
       ind.params = { ...ind.params, [pick.key]: this.bars[i].time };
       this.app.pendingAnchor = null;
       this.app.setTool("cursor");
@@ -1254,8 +1258,7 @@ export class ChartPane {
       const pt = this.pointAt(p);
       if (!pt) return;
       // map the clicked time back to the raw bars (works for Renko/Heikin Ashi too)
-      let i = this.bars.findIndex((b) => b.time > pt.time) - 1;
-      if (i < 0) i = this.bars.length - 1;
+      const i = Math.max(0, this.bars.findLastIndex((b) => b.time <= pt.time));
       this.app.setTool("cursor");
       this.startReplay(Math.max(1, i));
       return;
@@ -1756,6 +1759,8 @@ export class ChartPane {
   }
 
   destroy() {
+    this.loadToken = null; // a load still waiting on the network must not draw on a removed chart
+    this.listeners.abort();
     this.stopLive();
     clearInterval(this.replayTimer);
     this.chart.remove();

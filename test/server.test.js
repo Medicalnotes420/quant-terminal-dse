@@ -255,3 +255,15 @@ test('pattern proxy maps DSE symbols and says so when the service is down', asyn
   const r = await (await fetch(`${base}/api/patterns?symbol=AAPL`)).json();
   assert.deepEqual(r.signals, []);
 });
+
+test('an alert that cannot load its data says so, and the message goes once it works', async () => {
+  const a = await (await fetch(`${base}/api/alerts`, { method: 'POST', headers: H, body: JSON.stringify({ symbol: 'CSV:MISSING', tf: '1D', left: 'close', op: '<', right: 0 }) })).json();
+  const errorAfterCheck = async () => {
+    await fetch(`${base}/api/alerts/check`, { method: 'POST', headers: H });
+    return (await (await fetch(`${base}/api/alerts`)).json()).find((x) => x.id === a.id).error;
+  };
+  assert.match(await errorAfterCheck(), /MISSING/);
+  await fetch(`${base}/api/alerts/${a.id}`, { method: 'PATCH', headers: H, body: JSON.stringify({ symbol: 'BINANCE:BTCUSDT' }) });
+  assert.equal(await errorAfterCheck(), undefined);
+  await fetch(`${base}/api/alerts/${a.id}`, { method: 'DELETE', headers: H });
+});

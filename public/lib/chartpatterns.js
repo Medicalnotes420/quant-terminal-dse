@@ -326,7 +326,7 @@ export function detect(bars, opts = {}, config = CONFIG) {
   const flipped = flipBars(bars);
   const all = [
     ...scan(bars, C, { includeNeutral: true, inProgress: !!opts.inProgress }),
-    ...scan(flipBars(bars), C, { includeNeutral: false, inProgress: !!opts.inProgress }).map(unflip),
+    ...scan(flipped, C, { includeNeutral: false, inProgress: !!opts.inProgress }).map(unflip),
   ].filter((p) => p.start >= first);
   const out = dedupe(all).map((p) => {
     const s = p.s, end = s.reachI ?? s.failI ?? s.breakI ?? p.pivots.at(-1).i;

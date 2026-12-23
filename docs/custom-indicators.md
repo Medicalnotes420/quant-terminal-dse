@@ -61,7 +61,7 @@ Each output is one plot. `calc` must return an array for it under the same key.
 
 - `bars` is the chart's bars, oldest first: `{ time, open, high, low, close, volume }`, with `time` in seconds (UTC).
 - `p` holds your inputs, `p.length` and so on.
-- `ta` holds the building blocks: `sma, ema, rma, wma, vwma, hma, dema, tema, alma, linreg, stdev, dev, highest, lowest, change, sum, rsi, atr, tr, crossover, crossunder, macd, supertrend, psar, dmi, source`, and `compute(id, bars, params)` for any of the 88 built-in indicators. They follow the Pine Script `ta.*` formulas.
+- `ta` holds the building blocks: `sma, ema, rma, wma, vwma, hma, dema, tema, alma, linreg, stdev, dev, highest, lowest, change, sum, rsi, atr, tr, crossover, crossunder, macd, supertrend, psar, dmi, source`, and `compute(id, bars, params)` for any of the 91 built-in indicators. They follow the Pine Script `ta.*` formulas.
 
 Return an object with one plain array per output, each exactly as long as `bars`. Use `NaN` (or `null`) where there's no value yet, like the first 13 bars of a 14-bar average. Optional extras:
 
@@ -93,7 +93,7 @@ Then set the alert:
 
 ```json
 {
-  "symbol": "BINANCE:BTCUSDT", "tf": "1h",
+  "symbol": "DSE:AL-HAJTEX", "tf": "1D",
   "indicators": { "sig": { "id": "custom:alert-example", "params": { "fast": 9, "slow": 21 } } },
   "conditions": [{ "left": "sig.buy", "op": ">", "right": 0 }],
   "trigger": "oncePerBarClose",
@@ -118,4 +118,4 @@ This indicator doesn't follow the format (docs/custom-indicators.md):
 - input "length": an int input needs a whole-number default
 ```
 
-Once it's loaded, an indicator works everywhere a built-in one does: on charts, inside other indicators, in the strategy tester, alerts and the screener.
+Once it's loaded, an indicator works everywhere a built-in one does: on charts, inside other indicators, in the strategy tester and alerts.

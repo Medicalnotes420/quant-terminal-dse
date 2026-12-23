@@ -82,8 +82,8 @@ if __name__ == "__main__":
         f"Quant Terminal {health['version']} is running. Your own data keys: {health.get('feeds') or 'none'}"
     )
 
-    r = candles("BTCUSDT", "1h", 10)  # the API sends at least 10 bars
-    print(f"\nLast 3 hourly BTC bars from {r['provider']}:")
+    r = candles("DSE:AL-HAJTEX", "1D", 10)  # the API sends at least 10 bars
+    print(f"\nLast 3 daily AL-HAJTEX bars from {r['provider']}:")
     for c in r["candles"][-3:]:
         print(f"  {c['time']}  open {c['open']:.2f}  close {c['close']:.2f}")
 
@@ -94,10 +94,10 @@ if __name__ == "__main__":
         },
         "entryLong": [{"left": "fast", "op": "crossesAbove", "right": "slow"}],
         "exitLong": [{"left": "fast", "op": "crossesBelow", "right": "slow"}],
-        "feePct": 0.1,
+        "feePct": 0.3,
         "slippagePct": 0.05,
     }
-    bt = backtest("BTCUSDT", ema_cross, quant_checks=True)
+    bt = backtest("DSE:AL-HAJTEX", ema_cross, quant_checks=True)
     s = bt["stats"]
     print(
         f"\nEMA 9/21 cross on {bt['symbol']} {bt['tf']}, {bt['bars']} bars: {s['totalTrades']} trades, "
@@ -110,8 +110,8 @@ if __name__ == "__main__":
 
     alert = add_alert(
         {
-            "symbol": "BINANCE:BTCUSDT",
-            "tf": "1h",
+            "symbol": "DSE:AL-HAJTEX",
+            "tf": "1D",
             "conditions": [{"left": "close", "op": ">", "right": 0}],
             "trigger": "once",
             "message": "Python example: test alert",

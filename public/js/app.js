@@ -1,11 +1,10 @@
-import { api, download, esc, ticker, exchange } from "./api.js";
+import { api, download, esc, ticker } from "./api.js";
 import { ChartPane, CHART_TYPES, newUid } from "./chart.js";
 import { TOOLS } from "./drawings.js";
 import {
   INDICATORS,
   BY_ID,
   registerIndicator,
-  compute,
 } from "../lib/indicators.js";
 import { parseTf, toCsv } from "../lib/series.js";
 import { canClose } from "../lib/panes.js";
@@ -127,7 +126,8 @@ class App {
     for (const k of ["magnet", "lockDrawings", "hideDrawings"]) this[k] = !!this.settings[k];
     for (const [name, list] of Object.entries(this.state.watchlists)) {
       const kept = list.filter(isDse);
-      this.state.watchlists[name] = kept.length ? kept : [...DEFAULT_WATCHLISTS.Main];
+      // a list of only other markets starts over with the defaults; one you emptied stays empty
+      this.state.watchlists[name] = kept.length || !list.length ? kept : [...DEFAULT_WATCHLISTS.Main];
     }
     document.documentElement.dataset.theme = this.settings.theme;
     await this.loadCustomIndicators();
@@ -1323,7 +1323,7 @@ class App {
       "Status line": `<div class="form-grid">${chk("sDesc", "Description")}${chk("sStatus", "Open market status")}${chk("sOhlc", "OHLC values")}${chk("sChange", "Bar change values")}${chk("sVolume", "Volume")}${chk("sTitles", "Indicator titles")}${chk("sArgs", "Indicator arguments")}${chk("sValues", "Indicator values")}</div>`,
       Scales: `<div class="form-grid">${chk("lastLabel", "Symbol last price label")}${chk("hiLoLabels", "High and low price labels")}
         ${sel("dateFormat", "Date format", [["dd MMM 'yy", "29 Sep '97"], ["yyyy-MM-dd", "1997-09-29"], ["dd/MM/yyyy", "29/09/1997"], ["MM/dd/yyyy", "09/29/1997"]])}</div>
-        <p class="hint-text">Daily data, so there is no countdown to bar close and no intraday session breaks.</p>`,
+        <p class="hint-text">Charts show no countdown to bar close and no session breaks.</p>`,
       Appearance: `<div class="form-grid">${sel("bgType", "Background", [["solid", "Solid"], ["gradient", "Gradient"]])}
         ${col("bgColor", "Background colour (top)", themeVar("--bg", "#0d1218"))}${col("bgColor2", "Gradient colour (bottom)", themeVar("--panel", "#141b23"))}
         ${col("gridColor", "Grid lines", "#222c38")}${col("crosshairColor", "Crosshair", "#8794a3")}${col("textColor", "Scales text", themeVar("--text", "#e3e9ef"))}${col("scaleLineColor", "Scales lines", "#222c38")}
@@ -1560,7 +1560,7 @@ class App {
     const es = new EventSource("/api/events");
     es.addEventListener("alert", (m) => {
       const e = JSON.parse(m.data);
-      this.toast(`<b>Alert</b><br>${esc(e.text)}`, "alert", 12000);
+      this.toast(e.text, "alert", 12000, "Alert");
       this.beep();
       if ("Notification" in window && Notification.permission === "granted")
         new Notification("Quant Terminal alert", { body: e.text });
@@ -1570,7 +1570,7 @@ class App {
 
   // a chart pattern broke out, reached its target or failed (the chart's own check, so it works while the tab is open)
   patternAlert(text) {
-    this.toast(`<b>Pattern</b><br>${esc(text)}`, "alert", 12000);
+    this.toast(text, "alert", 12000, "Pattern");
     this.beep();
     if ("Notification" in window && Notification.permission === "granted") new Notification("Quant Terminal pattern", { body: text });
   }
@@ -1616,10 +1616,11 @@ class App {
     if (title) el.title = title;
   }
 
-  toast(html, kind = "", ms = 3500) {
+  // Plain text: names, files and error messages end up here, so nothing in them may become markup.
+  toast(text, kind = "", ms = 3500, title = "") {
     const el = document.createElement("div");
     el.className = `toast ${kind}`;
-    el.innerHTML = html;
+    el.innerHTML = `${title ? `<b>${esc(title)}</b><br>` : ""}${esc(text)}`;
     $("#toasts").appendChild(el);
     setTimeout(() => el.remove(), ms);
   }

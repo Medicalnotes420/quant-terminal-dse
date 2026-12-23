@@ -49,3 +49,12 @@ test("DSE: a gap fill is held to 10% above the previous close", () => {
   const t = dse.trades[0];
   assert.ok(t.entryPrice <= 110.0001, `entry ${t.entryPrice}`);
 });
+
+test("DSE: the 10% daily limit does not hold back fills on weekly bars, and a long first gap is not a weekly chart", () => {
+  const strat = { ...base, market: "dse", stopLossPct: 20, exitLong: [{ left: "close", op: "<", right: 0 }] };
+  const fall = (step) => [100, 100, 100, 60, 60, 60].map((p, i) => ({ time: T0 + i * step * 86400, open: p, high: p, low: p, close: p, volume: 1 }));
+  assert.equal(backtest(fall(7), strat).trades[0].exitPrice, 60);
+  assert.equal(backtest(fall(1), strat).trades[0].exitPrice, 90);
+  const eid = fall(1).map((b, i) => (i ? { ...b, time: b.time + 8 * 86400 } : b));
+  assert.equal(backtest(eid, strat).trades[0].exitPrice, 90);
+});

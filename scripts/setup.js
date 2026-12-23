@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Personalise a fresh install before first launch.
-//   node scripts/setup.js --watchlist "BTC,ETH,SOL,AAPL,NVDA" --symbol BTC --tf 4h --theme dark
+//   node scripts/setup.js --watchlist "DSE:DSEX,DSE:AL-HAJTEX" --symbol DSE:DSEX --tf 1D --theme dark
 // Run it while the app is stopped (or refresh the browser tab afterwards).
 import { resolve, getCandles } from '../lib/providers.js';
 import * as store from '../lib/store.js';
@@ -33,7 +33,7 @@ if (args.watchlist) {
   out.push(`Watchlist "${name}": ${ids.join(', ')}`);
 }
 if (args.symbol || args.tf) {
-  const symbol = args.symbol ? (await resolve(args.symbol)).id : state.panes?.[0]?.symbol || 'BINANCE:BTCUSDT';
+  const symbol = args.symbol ? (await resolve(args.symbol)).id : state.panes?.[0]?.symbol || 'DSE:DSEX';
   const tf = args.tf || state.panes?.[0]?.tf || '1D';
   const first = state.panes?.[0] || { type: 'candles', indicators: [{ uid: 'i-ema', id: 'ema', params: { length: 21 } }, { uid: 'i-rsi', id: 'rsi', params: {} }], compare: [] };
   state.panes = [{ ...first, symbol, tf }, ...(state.panes || []).slice(1)];

@@ -1,7 +1,7 @@
 {
   "name": "quant-terminal",
   "version": "1.0.0",
-  "description": "A free, local trading terminal: charts, 50+ indicators, drawings, alerts, screener, heatmap, strategy tester, bar replay and paper trading. Your data, your machine.",
+  "description": "A free, local trading terminal for the Dhaka Stock Exchange: charts, 91 indicators, drawings, alerts, screeners, strategy tester, bar replay and paper trading. Your data, your machine.",
   "type": "module",
   "private": true,
   "engines": {

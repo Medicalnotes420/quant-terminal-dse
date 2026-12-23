@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normCdf, normInv, psr, expectedMaxSharpe, pbo, monteCarlo, quantChecks } from '../public/lib/quant.js';
-import { EXAMPLE_STRATEGIES } from '../public/lib/backtest.js';
+import { backtest, EXAMPLE_STRATEGIES } from '../public/lib/backtest.js';
 
 const bars = JSON.parse(readFileSync(new URL('./fixtures/btc-1d.json', import.meta.url), 'utf8'));
 
@@ -72,4 +72,12 @@ test('Monte Carlo scales trades by position size, and cost stress adds slippage 
   const noCostStress = quantChecks(bars, { ...strat, feePct: 0 }, { mcRuns: 100 });
   assert.ok(noCostStress.costStress < noCostStress.base.netPct, 'stress still costs something with zero fees and slippage');
   assert.match(noCostStress.gates.find((g) => g.key === 'cost').value, /0\.05% slippage/);
+});
+
+test('DSE: cost stress doubles the 0.30% minimum fee the test really paid', () => {
+  const small = bars.map((b) => ({ ...b, open: b.open / 1000, high: b.high / 1000, low: b.low / 1000, close: b.close / 1000 }));
+  const strat = { ...EXAMPLE_STRATEGIES['EMA cross (9/21)'], market: 'dse', feePct: 0.1 };
+  const low = quantChecks(small, strat, { mcRuns: 50 }).costStress;
+  assert.equal(low, quantChecks(small, { ...strat, feePct: 0.3 }, { mcRuns: 50 }).costStress);
+  assert.equal(low, backtest(small, { ...strat, feePct: 0.6, slippagePct: 0.15 }).stats.netProfitPct);
 });

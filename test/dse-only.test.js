@@ -1,11 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// Its own day-end file, so the test does not need the Stockapp folder beside the project.
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qt-dse-only-'));
+fs.writeFileSync(path.join(dir, 'dayend_x.csv'), 'date,ticker,open,high,low,close,trades,value_mn,volume\n2026-11-01,ABC,10,11,9,10.5,5,1,100\n');
 
 // A fresh process with the gate on, offline, so a leak to another market would be a failure, not a request.
 const run = (code) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], {
-  env: { ...process.env, QT_DSE_ONLY: '1', QT_OFFLINE: '1' }, encoding: 'utf8', cwd: fileURLToPath(new URL('..', import.meta.url)),
+  env: { ...process.env, QT_DSE_ONLY: '1', QT_OFFLINE: '1', QT_DSE_DIR: dir }, encoding: 'utf8', cwd: fileURLToPath(new URL('..', import.meta.url)),
 }));
 
 test('with the gate on, other markets are refused and never reach a provider', () => {
