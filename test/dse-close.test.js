@@ -44,21 +44,22 @@ test.after(() => { stocknow.closeAllConnections?.(); stocknow.close(); worker.cl
 
 test("hourly bars fetched before the 14:30 close are fetched again after it, and cached again once it has passed", async () => {
   const at = (h, m, sec = 0) => Date.UTC(2026, 10, 8, h, m, sec); // 08:30 UTC is 14:30 in Dhaka; each step stays inside the minute's cache
-  mock.timers.enable({ apis: ["Date"], now: at(8, 29, 40) });
+  let now = at(8, 29, 40);
+  const clock = mock.method(Date, "now", () => now); // not mock.timers: Node 18 can't mock the date
   try {
     await dse.candles("CLOSER", "1h", 10);
     const first = hourlyHits;
-    mock.timers.setTime(at(8, 29, 50));
+    now = at(8, 29, 50);
     await dse.candles("CLOSER", "1h", 10);
     assert.equal(hourlyHits, first, "before the close, the minute's cache still serves");
-    mock.timers.setTime(at(8, 30, 10));
+    now = at(8, 30, 10);
     await dse.candles("CLOSER", "1h", 10);
     assert.equal(hourlyHits, first + 1, "after the close, the pre-close entry is not used");
-    mock.timers.setTime(at(8, 30, 20));
+    now = at(8, 30, 20);
     await dse.candles("CLOSER", "1h", 10);
     assert.equal(hourlyHits, first + 1, "the fresh entry is cached as usual");
   } finally {
-    mock.timers.reset();
+    clock.mock.restore();
   }
 });
 

@@ -1,5 +1,7 @@
 name: ci
 on: [push, pull_request, workflow_dispatch]
+env:
+  QT_DSE_DIR: test/fixtures/dse # made-up prices: runners have no DSE files. Every command runs from the project folder.
 jobs:
   test:
     strategy:
@@ -15,9 +17,9 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: Offline tests
         run: npm test
-      - name: Doctor (which free data sources this runner can reach)
+      - name: Doctor (can the app read its price files)
         run: npm run doctor
-      - name: Smoke test (real server, real data)
+      - name: Smoke test (real server, made-up prices)
         run: npm run smoke
 
   # Runs the install prompt's own commands on each OS, without an AI agent, from a downloaded
@@ -58,7 +60,7 @@ jobs:
         run: |
           Set-Location "$env:USERPROFILE\quant-terminal"
           node scripts/check.js; if ($LASTEXITCODE -ne 0) { exit 1 }
-          node scripts/setup.js --watchlist "BTC,ETH,SOL,SPY,QQQ,NVDA,AAPL,EURUSD" --symbol BTC --tf 1D
+          node scripts/setup.js --watchlist "DSE:DSEX,DSE:AL-HAJTEX" --symbol DSE:DSEX --tf 1D; if ($LASTEXITCODE -ne 0) { exit 1 }
           node scripts/launch.js; if ($LASTEXITCODE -ne 0) { exit 1 }
           Start-Sleep -Seconds 2
           (Invoke-WebRequest -Uri http://127.0.0.1:3777/api/health -UseBasicParsing).Content
@@ -69,7 +71,7 @@ jobs:
         run: |
           cd ~/quant-terminal
           node scripts/check.js
-          node scripts/setup.js --watchlist "BTC,ETH,SOL,SPY,QQQ,NVDA,AAPL,EURUSD" --symbol BTC --tf 1D
+          node scripts/setup.js --watchlist "DSE:DSEX,DSE:AL-HAJTEX" --symbol DSE:DSEX --tf 1D
           node scripts/launch.js
           sleep 2
           curl -fsS http://127.0.0.1:3777/api/health
