@@ -8,6 +8,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as data from "./lib/providers.js";
@@ -163,9 +164,9 @@ function listCustom() {
 async function loadCustom(file) {
   try {
     const full = path.join(CUSTOM, file);
-    const mod = await import(
-      `${pathToFileURL(full).href}?v=${fs.statSync(full).mtimeMs}`
-    );
+    // by content, not by saved time: two saves in the same instant would load the first one twice
+    const v = createHash("sha256").update(fs.readFileSync(full)).digest("hex");
+    const mod = await import(`${pathToFileURL(full).href}?v=${v}`);
     registerIndicator({
       ...mod.default,
       id: `custom:${file.replace(/\.js$/, "")}`,
