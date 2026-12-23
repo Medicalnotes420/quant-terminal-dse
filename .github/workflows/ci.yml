@@ -1,5 +1,9 @@
 name: ci
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [master] # other branches are checked once, through their pull request
+  pull_request:
+  workflow_dispatch:
 env:
   QT_DSE_DIR: test/fixtures/dse # made-up prices: runners have no DSE files. Every command runs from the project folder.
 jobs:
