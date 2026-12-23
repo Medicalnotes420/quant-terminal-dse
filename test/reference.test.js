@@ -417,7 +417,7 @@ const REF = {
       ),
     };
   },
-  psar: null, // matched to technicalindicators above, and a step-by-step test lives in indicators.test.js
+  psar: null, // matched to technicalindicators above; a hand-worked example lives in indicators.test.js
   supertrend: () => {
     const a = ATR(10),
       up = [],

@@ -171,3 +171,13 @@ test('RSI Candle Colours: each candle takes the colour of the RSI zone it closed
   const ok = { name: 'Up red', outputs: [{ key: 'value' }], calc: (b) => ({ value: b.map((x) => x.close), barColors: b.map((x) => (x.close > x.open ? '#f00' : null)) }) };
   assert.deepEqual(I.indicatorProblems(ok), []);
 });
+
+test('Parabolic SAR follows a hand-worked example through a flip', () => {
+  // [high, low, close]: rises to 13, then falls through the stop on the fifth bar
+  const b = [[10, 9, 9.5], [11, 10, 10.8], [12, 11, 11.8], [13, 12, 12.8], [12.5, 9, 9.2], [10, 8, 8.5], [9, 7.5, 7.8]].map(([high, low, c], i) => ({ time: i * 86400, open: c, high, low, close: c, volume: 1 }));
+  const { value } = I.compute('psar', b, { start: 0.02, inc: 0.02, max: 0.2 });
+  // 9 and 9: held at the two earlier lows. 9.18 = 9 + 0.06 x (12 - 9). Fifth bar: flips to the high, 13.
+  // Then 12.92 is held up at the earlier high, 13, and 12.8 = 13 + 0.04 x (8 - 13).
+  const want = [NaN, 9, 9, 9.18, 13, 13, 12.8];
+  want.forEach((w, i) => assert.ok(Number.isNaN(w) ? Number.isNaN(value[i]) : near(value[i], w), `bar ${i}: ${value[i]} vs ${w}`));
+});

@@ -82,12 +82,12 @@ function tradable(bars, list) {
 // ---------- run ----------
 const CFG = { lookback: 1e9 };
 const trades = [], skipped = { notKnown: 0, badLevels: 0, alreadyThere: 0 };
-let shares = 0, barCount = 0;
+let shares = 0, barCount = 0, lastBar = 0;
 const all = new Map();
 for (const [k, t] of equities.entries()) {
   const bars = await fullSeries(t);
   if (!bars) continue;
-  shares++; barCount += bars.length; all.set(t, bars);
+  shares++; barCount += bars.length; lastBar = Math.max(lastBar, bars.at(-1).time); all.set(t, bars);
   const list = detect(bars, {}, CFG);
   skipped.notKnown += list.filter((p) => p.breakI != null && p.breakI < p.formedAt).length;
   const rand = rng(1000 + k);
@@ -214,7 +214,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,Segoe
 .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k div{background:var(--card);border-radius:8px;padding:10px 12px}.k b{display:block;font-size:20px}.k span{color:var(--mut);font-size:12px}
 figure{margin:18px 0;background:var(--card);border-radius:8px;padding:12px}figcaption span{color:var(--mut);font-size:13px}svg{width:100%;height:auto;color:var(--fg)}table{border-collapse:collapse;width:100%;font-size:13px;display:block;overflow-x:auto}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead th{color:var(--mut);font-weight:600}.n{color:var(--mut);font-size:13px}</style>
 <main><h1>Do the chart patterns work on the DSE?</h1>
-<p class="n">${shares} equities, ${barCount.toLocaleString()} daily bars, 2012 to Nov 2026. Detector settings are the terminal's defaults; nothing was tuned on this data.</p>
+<p class="n">${shares} equities, ${barCount.toLocaleString()} daily bars, 2012 to ${new Date(lastBar * 1000).toLocaleString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })}. Detector settings are the terminal's defaults; nothing was tuned on this data.</p>
 <div class="k"><div><b>${bull.length.toLocaleString()}</b><span>bullish pattern trades</span></div><div><b>${sign(result.slices["All bullish patterns"].net)}</b><span>average result per trade, after 0.60% costs</span></div><div><b>${sign(result.slices["All bullish patterns"].control)}</b><span>same trade on random days</span></div><div><b>${sign(result.slices["All bullish patterns"].edge)}</b><span>pattern minus random</span></div></div>
 <h2>How to read this</h2><p>Each pattern that broke out upward is bought at that day's close, with the pattern's own stop and target, a 60-bar time limit, T+2 settlement and 0.30% commission each way. The <b>random-day control</b> repeats the same stop and target distances on 20 random days of the same share. The <b>edge</b> is the difference: it is what the pattern adds beyond the stop and target themselves. The line on each bar is a 95% range from resampling whole shares and, separately, whole calendar months (the wider of the two), because one share's trades overlap and many shares break out together when the market moves.</p>
 ${bars(edgeRows, "edge", sign, "Edge over random days, per trade", "Bars right of the centre line beat the control; a line that crosses zero means no proof of an edge.")}

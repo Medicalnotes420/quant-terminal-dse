@@ -92,8 +92,8 @@ fn main() {
     let health = api.get("/api/health");
     println!("Quant Terminal {} is running.", field(&health, "version").unwrap_or_default());
 
-    let bars = api.get("/api/candles?symbol=BTCUSDT&tf=1h&limit=10"); // the API sends at least 10 bars
-    println!("\nLast 3 hourly BTC bars from {}:", field(&bars, "provider").unwrap_or_default());
+    let bars = api.get("/api/candles?symbol=DSE:AL-HAJTEX&tf=1D&limit=10"); // the API sends at least 10 bars
+    println!("\nLast 3 daily AL-HAJTEX bars from {}:", field(&bars, "provider").unwrap_or_default());
     let list = bars.split("\"candles\":[").nth(1).unwrap_or("").split(']').next().unwrap_or("");
     let chunks: Vec<&str> = list.split("},").collect();
     for c in &chunks[chunks.len().saturating_sub(3)..] {
@@ -104,15 +104,15 @@ fn main() {
         "indicators": { "fast": { "id": "ema", "params": { "length": 9 } }, "slow": { "id": "ema", "params": { "length": 21 } } },
         "entryLong": [{ "left": "fast", "op": "crossesAbove", "right": "slow" }],
         "exitLong": [{ "left": "fast", "op": "crossesBelow", "right": "slow" }],
-        "feePct": 0.1, "slippagePct": 0.05
+        "feePct": 0.3, "slippagePct": 0.05
     }"#;
     let bt = api.post(
         "/api/backtest",
-        &format!(r#"{{ "symbol": "BTCUSDT", "tf": "1D", "limit": 1500, "strategy": {strategy}, "quantChecks": true }}"#),
+        &format!(r#"{{ "symbol": "DSE:AL-HAJTEX", "tf": "1D", "limit": 1500, "strategy": {strategy}, "quantChecks": true }}"#),
     );
     let stats = bt.split("\"stats\":").nth(1).unwrap_or("");
     println!(
-        "\nEMA 9/21 cross on BTCUSDT 1D: {} trades, net {}%, worst drop {}%",
+        "\nEMA 9/21 cross on DSE:AL-HAJTEX 1D: {} trades, net {}%, worst drop {}%",
         field(stats, "totalTrades").unwrap_or_default(),
         field(stats, "netProfitPct").unwrap_or_default(),
         field(stats, "maxDrawdownPct").unwrap_or_default()
@@ -126,7 +126,7 @@ fn main() {
 
     let alert = api.post(
         "/api/alerts",
-        r#"{ "symbol": "BINANCE:BTCUSDT", "tf": "1h", "conditions": [{ "left": "close", "op": ">", "right": 0 }],
+        r#"{ "symbol": "DSE:AL-HAJTEX", "tf": "1D", "conditions": [{ "left": "close", "op": ">", "right": 0 }],
              "trigger": "once", "message": "Rust example: test alert" }"#,
     );
     let id = field(&alert, "id").expect("alert id");

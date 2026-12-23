@@ -1,4 +1,4 @@
-import { api, download, esc, ticker, exchange } from "./api.js";
+import { api, download, esc, ticker } from "./api.js";
 import { ChartPane, CHART_TYPES, newUid } from "./chart.js";
 import { TOOLS } from "./drawings.js";
 import {
@@ -126,7 +126,8 @@ class App {
     for (const k of ["magnet", "lockDrawings", "hideDrawings"]) this[k] = !!this.settings[k];
     for (const [name, list] of Object.entries(this.state.watchlists)) {
       const kept = list.filter(isDse);
-      this.state.watchlists[name] = kept.length ? kept : [...DEFAULT_WATCHLISTS.Main];
+      // a list of only other markets starts over with the defaults; one you emptied stays empty
+      this.state.watchlists[name] = kept.length || !list.length ? kept : [...DEFAULT_WATCHLISTS.Main];
     }
     document.documentElement.dataset.theme = this.settings.theme;
     await this.loadCustomIndicators();
@@ -1322,7 +1323,7 @@ class App {
       "Status line": `<div class="form-grid">${chk("sDesc", "Description")}${chk("sStatus", "Open market status")}${chk("sOhlc", "OHLC values")}${chk("sChange", "Bar change values")}${chk("sVolume", "Volume")}${chk("sTitles", "Indicator titles")}${chk("sArgs", "Indicator arguments")}${chk("sValues", "Indicator values")}</div>`,
       Scales: `<div class="form-grid">${chk("lastLabel", "Symbol last price label")}${chk("hiLoLabels", "High and low price labels")}
         ${sel("dateFormat", "Date format", [["dd MMM 'yy", "29 Sep '97"], ["yyyy-MM-dd", "1997-09-29"], ["dd/MM/yyyy", "29/09/1997"], ["MM/dd/yyyy", "09/29/1997"]])}</div>
-        <p class="hint-text">Daily data, so there is no countdown to bar close and no intraday session breaks.</p>`,
+        <p class="hint-text">Charts show no countdown to bar close and no session breaks.</p>`,
       Appearance: `<div class="form-grid">${sel("bgType", "Background", [["solid", "Solid"], ["gradient", "Gradient"]])}
         ${col("bgColor", "Background colour (top)", themeVar("--bg", "#0d1218"))}${col("bgColor2", "Gradient colour (bottom)", themeVar("--panel", "#141b23"))}
         ${col("gridColor", "Grid lines", "#222c38")}${col("crosshairColor", "Crosshair", "#8794a3")}${col("textColor", "Scales text", themeVar("--text", "#e3e9ef"))}${col("scaleLineColor", "Scales lines", "#222c38")}

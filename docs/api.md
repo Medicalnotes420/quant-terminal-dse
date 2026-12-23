@@ -6,8 +6,9 @@ Everything the app does goes through a small HTTP API on your own computer, so y
 - **This computer only.** The server answers requests addressed to `localhost` or `127.0.0.1`.
 - **Writes need one header.** Every `POST`, `PUT`, `PATCH` and `DELETE` carries `x-qt: 1`. Reads need nothing.
 - **JSON in and out.** Errors come back as `{ "error": "..." }` with a 4xx or 5xx status.
-- **Times** are Unix seconds (UTC). Symbols are `EXCHANGE:TICKER` like the app's search (`BINANCE:BTCUSDT`, `US:AAPL`, `FX:EURUSD`, `CME:NQ1!`), and plain tickers (`btc`, `aapl`) are resolved for you.
-- **Timeframes:** `1m`, `5m`, `15m`, `1h`, `4h`, `1D`, `1W`, `1M`, and custom ones like `7m`, `2h`, `3D`.
+- **Times** are Unix seconds (UTC). Symbols are `DSE:TICKER` (`DSE:AL-HAJTEX`, `DSE:DSEX`) or `CSV:NAME` for your own files. A plain share code that is in your DSE files (`al-hajtex`) is resolved for you.
+- **Timeframes:** `1h`, `2h` and `4h` for DSE shares, and `1D`, `1W`, `1M` or custom ones like `3D` for shares and indices. `CSV:` files take their own timeframe and longer.
+- **Other markets are off.** Symbols such as `BINANCE:BTCUSDT` or `US:AAPL` are refused unless the server was started with `QT_DSE_ONLY=0`.
 
 The API reads data and runs research. Placing real orders isn't part of it.
 
@@ -16,18 +17,26 @@ The API reads data and runs research. Placing real orders isn't part of it.
 | Request | Returns |
 |---|---|
 | `GET /api/health` | `{ ok, version, providers, feeds, alerts }`: is it running, which sources answer, which of your own keys are set |
-| `GET /api/resolve?symbol=btc` | `{ id, exchange, ticker }`: what a typed symbol means |
-| `GET /api/search?q=apple` | Up to 30 `{ symbol, name, type, exchange }` matches |
-| `GET /api/candles?symbol=BTCUSDT&tf=1h&limit=500` | `{ symbol, tf, provider, candles: [{ time, open, high, low, close, volume }], notes }`, oldest first. `limit` is 10 to 20000 (default 1500) |
-| `GET /api/quotes?symbols=BTCUSDT,AAPL` | `{ "BINANCE:BTCUSDT": { price, changePct, volume }, ... }`, up to 200 symbols |
+| `GET /api/resolve?symbol=al-hajtex` | `{ id, exchange, ticker }`: what a typed symbol means |
+| `GET /api/search?q=hajtex` | Up to 30 `{ symbol, name, type, exchange }` matches |
+| `GET /api/candles?symbol=DSE:AL-HAJTEX&tf=1D&limit=500` | `{ symbol, tf, provider, candles: [{ time, open, high, low, close, volume }], notes }`, oldest first. `limit` is 10 to 20000 (default 1500). `&adjusted=1` adjusts for bonus, rights and split dates |
+| `GET /api/quotes?symbols=DSE:AL-HAJTEX,DSE:DSEX` | `{ "DSE:AL-HAJTEX": { price, changePct, volume }, ... }`, up to 200 symbols |
+| `GET /api/dse/shares` | Every share in your files: last price, volume, change, date, name, sector and category |
+| `GET /api/dse/details?symbol=DSE:AL-HAJTEX` | One share's last session and company facts |
+| `GET /api/patterns?symbol=DSE:AL-HAJTEX` | Detections from the Stockapp pattern service |
+| `GET /api/indicators` | Every indicator id with its inputs (key, type, default) and output keys |
+
+`provider` and `notes` say where the bars came from (and whether they're delayed), the same text the chart shows.
+
+These cover US and crypto markets, and answer 404 unless the server was started with `QT_DSE_ONLY=0`:
+
+| Request | Returns |
+|---|---|
 | `GET /api/screener?universe=crypto` | Screener rows for `crypto`, `stocks` or `etf` |
 | `GET /api/calendar` | This week's economic events |
 | `GET /api/earnings?days=5`, `GET /api/dividends?days=5` | US earnings and dividends for the next trading days |
 | `GET /api/news?symbol=AAPL` | Headlines |
-| `GET /api/indicators` | Every indicator id with its inputs (key, type, default) and output keys |
 | `GET /api/financials?symbol=AAPL&frequency=annual` | Income statement, balance sheet, cash flow and ratios |
-
-`provider` and `notes` say where the bars came from (and whether they're delayed), the same text the chart shows.
 
 ## Backtests
 
@@ -35,7 +44,7 @@ The API reads data and runs research. Placing real orders isn't part of it.
 
 ```json
 {
-  "symbol": "BTCUSDT",
+  "symbol": "DSE:AL-HAJTEX",
   "tf": "1D",
   "limit": 1500,
   "strategy": {
@@ -48,6 +57,8 @@ The API reads data and runs research. Placing real orders isn't part of it.
   "equity": false
 }
 ```
+
+DSE symbols are tested under DSE rules by themselves (long only, at least 0.30% commission, settlement days); see the README's Strategy format section.
 
 It returns `{ symbol, tf, provider, bars, from, to, stats, trades }`:
 
@@ -86,13 +97,13 @@ Alerts run inside the app every 15 seconds, as long as it's running.
 
 ```json
 {
-  "symbol": "BINANCE:BTCUSDT", "tf": "1h",
-  "conditions": [{ "left": "close", "op": "crossesAbove", "right": 100000 }],
+  "symbol": "DSE:DSEX", "tf": "1D",
+  "conditions": [{ "left": "close", "op": "crossesAbove", "right": 6000 }],
   "match": "all",
   "indicators": {},
   "trigger": "oncePerBarClose",
   "webhook": "https://your-server.example/hook",
-  "message": "BTC closed above 100k"
+  "message": "DSEX closed above 6000"
 }
 ```
 

@@ -93,7 +93,7 @@ Then set the alert:
 
 ```json
 {
-  "symbol": "BINANCE:BTCUSDT", "tf": "1h",
+  "symbol": "DSE:AL-HAJTEX", "tf": "1D",
   "indicators": { "sig": { "id": "custom:alert-example", "params": { "fast": 9, "slow": 21 } } },
   "conditions": [{ "left": "sig.buy", "op": ">", "right": 0 }],
   "trigger": "oncePerBarClose",
@@ -118,4 +118,4 @@ This indicator doesn't follow the format (docs/custom-indicators.md):
 - input "length": an int input needs a whole-number default
 ```
 
-Once it's loaded, an indicator works everywhere a built-in one does: on charts, inside other indicators, in the strategy tester, alerts and the screener.
+Once it's loaded, an indicator works everywhere a built-in one does: on charts, inside other indicators, in the strategy tester and alerts.

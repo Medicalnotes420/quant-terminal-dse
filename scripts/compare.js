@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Print indicator values for one bar so you can check them against TradingView's legend.
-//   node scripts/compare.js BTCUSDT 1D 2026-10-10
-//   node scripts/compare.js AAPL 1D            (latest closed bar)
+//   node scripts/compare.js DSE:AL-HAJTEX 1D 2026-10-11
+//   node scripts/compare.js DSE:DSEX 1D                    (latest closed bar)
 import { getCandles } from '../lib/providers.js';
 import { compute } from '../public/lib/indicators.js';
 
-const [symbol = 'BTCUSDT', tf = '1D', date] = process.argv.slice(2);
+const [symbol = 'DSE:DSEX', tf = '1D', date] = process.argv.slice(2);
 const { candles, provider, symbol: id } = await getCandles(symbol, tf, 3000);
 let i = candles.length - 2; // last closed bar
 if (date) i = candles.findIndex((b) => new Date(b.time * 1000).toISOString().startsWith(date));

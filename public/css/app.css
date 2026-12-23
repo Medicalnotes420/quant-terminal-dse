@@ -736,18 +736,6 @@ table.t tbody tr:hover {
   font-size: 11px;
   margin-top: 2px;
 }
-.impact-High {
-  color: var(--down);
-}
-.impact-Medium {
-  color: #f7a600;
-}
-.impact-Low {
-  color: var(--muted);
-}
-.impact-Holiday {
-  color: var(--muted);
-}
 
 /* stats grid */
 .stats {
@@ -848,27 +836,6 @@ h4 {
   padding: 4px 10px;
 }
 
-/* heatmap */
-.heatmap-wrap {
-  position: relative;
-  height: 100%;
-}
-.heatmap-wrap canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.tip {
-  position: fixed;
-  z-index: 50;
-  pointer-events: none;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 9px;
-  box-shadow: var(--shadow);
-  font-size: 12px;
-}
 
 /* modal */
 .modal {
@@ -1011,11 +978,6 @@ h4 {
 .ptq-verdict.up { color: var(--up); } .ptq-verdict.down { color: var(--down); } .ptq-verdict.warn { color: #f7a600; }
 .tester code { background: var(--hover); padding: 1px 4px; border-radius: 3px; font-size: 12px; }
 
-/* news */
-a.card.news { display: block; color: inherit; text-decoration: none; }
-a.card.news:hover { border-color: var(--accent); }
-.news-title { font-weight: 600; line-height: 1.35; }
-.news-sum { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; }
 /* seasonals */
 .seas { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); height: 100%; }
 .seas-left { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border); }
@@ -1026,15 +988,6 @@ a.card.news:hover { border-color: var(--accent); }
 .seas-table td, .seas-table th { padding: 4px 5px; font-size: 11px; text-align: center; }
 .seas-table td.l, .seas-table th:first-child { text-align: left; }
 .seas-sum td { font-weight: 600; border-top: 1px solid var(--border); }
-/* financials */
-.fin-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12px; }
-.fin-stats div { display: flex; flex-direction: column; }
-.fin-bars { display: flex; gap: 10px; align-items: flex-end; height: 150px; margin: 12px 0 4px; }
-.fin-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
-.fin-stack { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
-.fin-bar { width: 38%; border-radius: 3px 3px 0 0; min-height: 1px; }
-.fin-bar.rev { background: var(--accent); } .fin-bar.ni { background: var(--up); } .fin-bar.ni.neg { background: var(--down); }
-.fin-col .sub { font-size: 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .replay-bar.follower { pointer-events: none; opacity: .8; }
 
 /* gold: bonus quant features and the PTQ links */
